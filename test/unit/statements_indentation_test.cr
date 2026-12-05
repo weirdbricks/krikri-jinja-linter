@@ -60,6 +60,19 @@ describe JinjaLint::Rules::StatementsIndentation do
     assert_empty rule.run(lint_source("{% set ns.x = 1 %}\n  {% endset %}"))
   end
 
+  it "accepts a spaceless block that lines up with its endspaceless" do
+    rule = JinjaLint::Rules::StatementsIndentation.new
+    assert_empty rule.run(lint_source("{% spaceless %}\n  <p>x</p>\n{% endspaceless %}"))
+  end
+
+  it "reports an endspaceless that does not line up" do
+    diagnostics = JinjaLint::Rules::StatementsIndentation.new.run(
+      lint_source("{% spaceless %}\n  <p>x</p>\n  {% endspaceless %}"))
+
+    assert_equal 1, diagnostics.size
+    assert_includes diagnostics.first.message, %("endspaceless" must line up with "spaceless")
+  end
+
   it "accepts a set block that lines up with its endset" do
     rule = JinjaLint::Rules::StatementsIndentation.new
     assert_empty rule.run(lint_source("{% set body %}\n  hello\n{% endset %}"))

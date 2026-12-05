@@ -71,7 +71,14 @@ describe JinjaLint::Rules::SyntaxError do
     assert_equal 3, diagnostics.first.line
   end
 
-  it "reports constructs the engine does not support as S0" do
+  it "accepts spaceless and debug tags" do
+    rule = JinjaLint::Rules::SyntaxError.new
+    assert_empty rule.run(JinjaLint::Source.new("spaceless.j2",
+      "{% spaceless %}\n<p>{{ name }}</p>\n{% endspaceless %}"))
+    assert_empty rule.run(JinjaLint::Source.new("debug.j2", "{% debug %}"))
+  end
+
+  it "reports the i18n trans tag the engine does not support" do
     diagnostics = JinjaLint::Rules::SyntaxError.new.run(
       JinjaLint::Source.new("i18n.j2", "{% trans %}hello{% endtrans %}"))
 

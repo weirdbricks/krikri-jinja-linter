@@ -46,7 +46,7 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   `test/minitest_helper.cr` with `--error-on-warnings`, so a clean commit means
   no ameba findings and no compiler warnings.
 - **krikri-jinja stays untouched.** This repo consumes it as a `github:` tag
-  dependency (currently `v1.0.0`). If a rule needs a new public API, add it to
+  dependency (currently `v1.1.0`). If a rule needs a new public API, add it to
   krikri-jinja as a small documented addition, tag a release, then bump the tag
   here. Do not switch to a `path:` dependency.
 - **krikri-jinja is clean-room** (implemented from the Jinja2 docs only, never
@@ -105,7 +105,7 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   fixture whenever a rule's edge case changes, and list it in `just smoke` and
   the CI smoke step too.
 
-## krikri-jinja API notes (verified against v1.0.0)
+## krikri-jinja API notes (verified against v1.1.0)
 
 - The shard entry file is `src/krikri_jinja.cr` (underscore), so the require is
   `require "krikri-jinja/krikri_jinja"`; `require "krikri-jinja"` does not
@@ -119,6 +119,10 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   never filter S0 on `kind`.
 - Lines are useful: lexer failures report the line of the opening tag, parser
   failures report the offending token's line.
-- Known engine gaps that can produce false S0 findings: `{% trans %}`/i18n,
-  `spaceless`, and `debug`. Decide per rule whether to warn or ignore before
-  claiming a syntax error.
+- `{% spaceless %}` and `{% debug %}` parse since v1.1.0 (`Nodes::SpacelessNode`,
+  `Nodes::DebugNode`), so templates using them are clean. `spaceless` is also
+  listed in S2's `KEYWORDS` and S7's `OPENERS`, since it is a block.
+- The remaining known engine gap that produces false S0 findings is
+  `{% trans %}`/i18n: the engine has no i18n extension, so `trans`,
+  `pluralize` and `endtrans` are unknown tags. S0 reports them and a spec pins
+  that behavior; revisit if the engine grows the extension.

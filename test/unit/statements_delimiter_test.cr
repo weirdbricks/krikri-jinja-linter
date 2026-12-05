@@ -8,6 +8,7 @@ describe JinjaLint::Rules::StatementsDelimiter do
     assert_empty rule.run(lint_source("{{ user.name | default('anon') }}"))
     assert_empty rule.run(lint_source("{{ endforx }}"))
     assert_empty rule.run(lint_source("{# {{ endfor }} in a comment is text #}"))
+    assert_empty rule.run(lint_source("{% spaceless %}\n  <p>{{ x }}</p>\n{% endspaceless %}"))
   end
 
   it "reports a block keyword inside expression delimiters" do
@@ -31,6 +32,15 @@ describe JinjaLint::Rules::StatementsDelimiter do
     assert_equal 1, diagnostics.size
     assert_equal 2, diagnostics.first.line
     assert_includes diagnostics.first.message, "block"
+  end
+
+  it "reports a spaceless block keyword inside expression delimiters" do
+    diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
+      lint_source("{{ spaceless }}\n{{ endspaceless }}"))
+
+    assert_equal 2, diagnostics.size
+    assert_includes diagnostics.first.message, "spaceless"
+    assert_includes diagnostics.last.message, "endspaceless"
   end
 
   it "reports one finding per offending tag" do

@@ -16,7 +16,7 @@ module JinjaLint
     # opener is missing or mismatched is left alone, because S0 reports it.
     class StatementsIndentation < Rule
       # Statements opened by `{% name %}` and closed by `{% endname %}`.
-      OPENERS = %w[autoescape block call filter for if macro raw set trans with]
+      OPENERS = %w[autoescape block call filter for if macro raw set spaceless trans with]
 
       # Statements that continue a block instead of opening or closing one.
       MID_TAGS = %w[elif else pluralize]

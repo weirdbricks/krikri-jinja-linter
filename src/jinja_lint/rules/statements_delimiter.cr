@@ -11,8 +11,8 @@ module JinjaLint
       KEYWORDS = %w[
         autoescape block break call continue do elif else endautoescape
         endblock endcall endfilter endfor endif endmacro endraw endset
-        endtrans endwith extends filter for from if import include macro
-        pluralize raw set trans with
+        endspaceless endtrans endwith extends filter for from if import
+        include macro pluralize raw set spaceless trans with
       ]
 
       def id : String
