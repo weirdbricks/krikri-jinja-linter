@@ -11,7 +11,7 @@ configuration are our own. Nothing here is a port of j2lint source.
 
 State: **prototype**. S0 (`jinja-syntax-error`) is the only rule implemented.
 The rule table and open questions live in the workspace proposal at
-`../J2LINT_CRYSTAL.md`; findings from the prototype are in `PROTOTYPE.md`.
+`../J2LINT_CRYSTAL.md`; its findings are kept locally, not in the repo.
 
 ## Commands
 

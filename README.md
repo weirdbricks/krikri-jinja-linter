@@ -17,8 +17,8 @@ Binary name: `jinja-lint`.
 Version **0.1.0** (pre-1.0: rules, output format and config may still change).
 
 **Prototype.** Only S0 (`jinja-syntax-error`) is implemented; every other rule
-in the planned set is still open. See `PROTOTYPE.md` for the go/no-go findings
-and the rule table in the workspace proposal (`../J2LINT_CRYSTAL.md`).
+in the planned set is still open. The rule table lives in the workspace
+proposal (`../J2LINT_CRYSTAL.md`).
 
 ## Usage
 
