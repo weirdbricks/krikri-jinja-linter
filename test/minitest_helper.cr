@@ -4,11 +4,13 @@ require "../src/jinja_lint"
 
 FIXTURES = File.join(__DIR__, "fixtures")
 
-# Runs the CLI in-process: {exit status, stdout, stderr}.
-def run_cli(arguments : Array(String) = [] of String) : Tuple(Int32, String, String)
+# Runs the CLI in-process: {exit status, stdout, stderr}. `input` feeds
+# --stdin.
+def run_cli(arguments : Array(String) = [] of String,
+            input : String = "") : Tuple(Int32, String, String)
   output = IO::Memory.new
   error_io = IO::Memory.new
-  status = JinjaLint::CLI.run(arguments, output, error_io)
+  status = JinjaLint::CLI.run(arguments, output, error_io, IO::Memory.new(input))
   {status, output.to_s, error_io.to_s}
 end
 

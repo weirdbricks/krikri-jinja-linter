@@ -34,7 +34,7 @@ describe JinjaLint::Rules::OperatorEnclosedBySpaces do
 
     assert_equal 1, diagnostics.size
     diagnostic = diagnostics.first
-    assert_equal "S1", diagnostic.rule_id
+    assert_equal "S2", diagnostic.rule_id
     assert_equal "operator-enclosed-by-spaces", diagnostic.rule_name
     assert_equal JinjaLint::Severity::Warning, diagnostic.severity
     assert_equal "t.j2", diagnostic.path
@@ -76,7 +76,7 @@ describe JinjaLint::Rules::OperatorEnclosedBySpaces do
 
   it "is named and described" do
     rule = JinjaLint::Rules::OperatorEnclosedBySpaces.new
-    assert_equal "S1", rule.id
+    assert_equal "S2", rule.id
     assert_equal "operator-enclosed-by-spaces", rule.name
     refute_empty rule.description
   end

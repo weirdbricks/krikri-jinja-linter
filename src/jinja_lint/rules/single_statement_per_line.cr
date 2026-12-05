@@ -1,15 +1,15 @@
 module JinjaLint
   module Rules
-    # S6 - one `{% %}` statement per line. Stacked statements
+    # S7 - one `{% %}` statement per line. Stacked statements
     # (`{% if a %}{% endif %}`) hide block structure from a reader and make a
     # diff point at a whole line for a one-tag change.
     #
     # The second and later statements on a line are reported, at their own
     # column. `{{ }}` expressions do not count: several values on one line is
-    # ordinary prose, and S4 keeps their spacing honest.
+    # ordinary prose, and S1 keeps their spacing honest.
     class SingleStatementPerLine < Rule
       def id : String
-        "S6"
+        "S7"
       end
 
       def name : String

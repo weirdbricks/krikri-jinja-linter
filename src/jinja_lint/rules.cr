@@ -2,13 +2,14 @@ require "./source"
 require "./diagnostic"
 require "./rule"
 require "./rules/syntax_error"
-require "./rules/operator_enclosed_by_spaces"
-require "./rules/statements_delimiter"
-require "./rules/statements_single_space"
 require "./rules/single_space_decorator"
-require "./rules/statements_no_tabs"
-require "./rules/single_statement_per_line"
+require "./rules/operator_enclosed_by_spaces"
 require "./rules/statements_indentation"
+require "./rules/statements_single_space"
+require "./rules/statements_no_tabs"
+require "./rules/statements_delimiter"
+require "./rules/single_statement_per_line"
+require "./rules/statements_output_delimiter"
 require "./rules/variable_lower_case"
 require "./rules/variable_format"
 
@@ -19,13 +20,14 @@ module JinjaLint
     def self.all : Array(Rule)
       [
         SyntaxError.new,
-        OperatorEnclosedBySpaces.new,
-        StatementsDelimiter.new,
-        StatementsSingleSpace.new,
         SingleSpaceDecorator.new,
-        StatementsNoTabs.new,
-        SingleStatementPerLine.new,
+        OperatorEnclosedBySpaces.new,
         StatementsIndentation.new,
+        StatementsSingleSpace.new,
+        StatementsNoTabs.new,
+        StatementsDelimiter.new,
+        SingleStatementPerLine.new,
+        StatementsOutputDelimiter.new,
         VariableLowerCase.new,
         VariableFormat.new,
       ] of Rule

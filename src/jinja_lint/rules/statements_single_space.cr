@@ -1,6 +1,6 @@
 module JinjaLint
   module Rules
-    # S3 - a `{% %}` statement is separated from its delimiters by exactly one
+    # S4 - a `{% %}` statement is separated from its delimiters by exactly one
     # space: `{% if x %}`, not `{%if x%}` and not `{%  if x  %}`.
     #
     # Trim markers are part of the delimiter, so `{%- if x -%}` is clean: the
@@ -9,7 +9,7 @@ module JinjaLint
     # as "not a single space" here.
     class StatementsSingleSpace < Rule
       def id : String
-        "S3"
+        "S4"
       end
 
       def name : String

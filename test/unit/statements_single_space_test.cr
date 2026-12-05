@@ -32,7 +32,7 @@ describe JinjaLint::Rules::StatementsSingleSpace do
 
     assert_equal 2, diagnostics.size
     first = diagnostics.first
-    assert_equal "S3", first.rule_id
+    assert_equal "S4", first.rule_id
     assert_equal "jinja-statements-single-space", first.rule_name
     assert_equal JinjaLint::Severity::Warning, first.severity
     assert_equal "t.j2", first.path
@@ -50,7 +50,7 @@ describe JinjaLint::Rules::StatementsSingleSpace do
 
   it "is named and described" do
     rule = JinjaLint::Rules::StatementsSingleSpace.new
-    assert_equal "S3", rule.id
+    assert_equal "S4", rule.id
     assert_equal "jinja-statements-single-space", rule.name
     refute_empty rule.description
   end

@@ -47,8 +47,9 @@ jobs:
         run: |
           set +e
           status=0
-          for dir in broken spacing delimiters singlespace decorator tabs \
-                     statements indentation lowercase variableformat; do
+          for dir in broken decorator spacing indentation singlespace tabs \
+                     delimiters statements outputdelimiter lowercase \
+                     variableformat; do
             ./bin/jinja-lint "test/fixtures/$dir"
             code=$?
             if [ "$code" -ne 1 ]; then

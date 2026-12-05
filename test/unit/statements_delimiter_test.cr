@@ -1,68 +1,60 @@
 require "../minitest_helper"
 
 describe JinjaLint::Rules::StatementsDelimiter do
-  it "accepts statements in statement delimiters and variables in expressions" do
+  it "accepts statements that use plain delimiters" do
     rule = JinjaLint::Rules::StatementsDelimiter.new
-    assert_empty rule.run(lint_source("{% for x in xs %}\n  {{ x }}\n{% endfor %}"))
-    assert_empty rule.run(lint_source("{% set title = 'x' %}\n{{ title }}"))
-    assert_empty rule.run(lint_source("{{ user.name | default('anon') }}"))
-    assert_empty rule.run(lint_source("{{ endforx }}"))
-    assert_empty rule.run(lint_source("{# {{ endfor }} in a comment is text #}"))
-    assert_empty rule.run(lint_source("{% spaceless %}\n  <p>{{ x }}</p>\n{% endspaceless %}"))
-    assert_empty rule.run(lint_source("{% trans count=n %}\n  one\n{% pluralize %}\n  many\n{% endtrans %}"))
+    assert_empty rule.run(lint_source("{% if x %}\n  ok\n{% endif %}"))
+    assert_empty rule.run(lint_source("{% set title = 'x' %}"))
   end
 
-  it "reports a block keyword inside expression delimiters" do
+  it "accepts trim markers on expressions" do
+    rule = JinjaLint::Rules::StatementsDelimiter.new
+    assert_empty rule.run(lint_source("{{- name -}}"))
+  end
+
+  it "reports a trim marker on a statement opener" do
     diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
-      lint_source("{{ endfor }}", "t.j2"))
+      lint_source("{%- if x %}\n  ok\n{% endif %}", "t.j2"))
 
     assert_equal 1, diagnostics.size
-    diagnostic = diagnostics.first
-    assert_equal "S2", diagnostic.rule_id
-    assert_equal "jinja-statements-delimiter", diagnostic.rule_name
-    assert_equal JinjaLint::Severity::Warning, diagnostic.severity
-    assert_equal "t.j2", diagnostic.path
-    assert_equal 1, diagnostic.line
-    assert_equal 4, diagnostic.column
-    assert_equal %(statement keyword "endfor" must use {% %} delimiters), diagnostic.message
+    finding = diagnostics.first
+    assert_equal "S6", finding.rule_id
+    assert_equal "jinja-statements-delimiter", finding.rule_name
+    assert_equal JinjaLint::Severity::Warning, finding.severity
+    assert_equal "t.j2", finding.path
+    assert_equal 1, finding.line
+    assert_equal 1, finding.column
+    assert_includes finding.message, "whitespace-trim marker"
   end
 
-  it "reports a tag opener inside expression delimiters" do
+  it "reports a trim marker on a statement closer" do
     diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
-      lint_source("{% if a %}\n  {{ block }}\n{% endif %}"))
+      lint_source("{% if x %}\n  ok\n{% endif -%}"))
     assert_equal 1, diagnostics.size
-    assert_equal 2, diagnostics.first.line
-    assert_includes diagnostics.first.message, "block"
+    assert_equal 3, diagnostics.first.line
   end
 
-  it "reports a spaceless block keyword inside expression delimiters" do
+  it "reports a plus marker on a statement opener" do
     diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
-      lint_source("{{ spaceless }}\n{{ endspaceless }}"))
-
-    assert_equal 2, diagnostics.size
-    assert_includes diagnostics.first.message, "spaceless"
-    assert_includes diagnostics.last.message, "endspaceless"
+      lint_source("{%+ if x %}\n  ok\n{% endif %}"))
+    assert_equal 1, diagnostics.size
+    assert_equal 1, diagnostics.first.line
   end
 
-  it "reports an i18n keyword inside expression delimiters" do
+  it "reports a statement with a marker at both ends once" do
     diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
-      lint_source("{{ trans }}\n{{ pluralize }}\n{{ endtrans }}"))
-
-    assert_equal 3, diagnostics.size
-    assert_includes diagnostics.first.message, "trans"
-    assert_includes diagnostics[1].message, "pluralize"
-    assert_includes diagnostics.last.message, "endtrans"
+      lint_source("{%- if x -%}\n  ok\n{% endif %}"))
+    assert_equal 1, diagnostics.size
   end
 
-  it "reports one finding per offending tag" do
-    diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
-      lint_source("{{ set }}\n{{ endif }}"))
-    assert_equal 2, diagnostics.size
-  end
-
-  it "is named and described" do
+  it "ignores statement text a raw block copies verbatim" do
     rule = JinjaLint::Rules::StatementsDelimiter.new
-    assert_equal "S2", rule.id
+    assert_empty rule.run(lint_source("{% raw %}\n{%- if x -%}\n{% endraw %}"))
+  end
+
+  it "is named and described for trim markers" do
+    rule = JinjaLint::Rules::StatementsDelimiter.new
+    assert_equal "S6", rule.id
     assert_equal "jinja-statements-delimiter", rule.name
     refute_empty rule.description
   end

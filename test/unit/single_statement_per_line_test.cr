@@ -17,7 +17,7 @@ describe JinjaLint::Rules::SingleStatementPerLine do
 
     assert_equal 1, diagnostics.size
     finding = diagnostics.first
-    assert_equal "S6", finding.rule_id
+    assert_equal "S7", finding.rule_id
     assert_equal "single-statement-per-line", finding.rule_name
     assert_equal JinjaLint::Severity::Warning, finding.severity
     assert_equal "t.j2", finding.path
@@ -41,7 +41,7 @@ describe JinjaLint::Rules::SingleStatementPerLine do
 
   it "is named and described" do
     rule = JinjaLint::Rules::SingleStatementPerLine.new
-    assert_equal "S6", rule.id
+    assert_equal "S7", rule.id
     assert_equal "single-statement-per-line", rule.name
     refute_empty rule.description
   end

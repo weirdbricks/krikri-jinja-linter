@@ -1,6 +1,6 @@
 module JinjaLint
   module Rules
-    # S4 - a `{{ }}` expression is separated from its delimiters by exactly one
+    # S1 - a `{{ }}` expression is separated from its delimiters by exactly one
     # space: `{{ name }}`, not `{{name}}` and not `{{  name  }}`.
     #
     # The decorator is the `{{` / `}}` pair, hence the rule name. Trim markers
@@ -8,7 +8,7 @@ module JinjaLint
     # finding.
     class SingleSpaceDecorator < Rule
       def id : String
-        "S4"
+        "S1"
       end
 
       def name : String

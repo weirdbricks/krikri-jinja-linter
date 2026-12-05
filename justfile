@@ -4,7 +4,7 @@ BIN := "bin/jinja-lint"
 PREFIX := "/usr/local"
 
 # Every violation corpus under test/fixtures/; each must report findings.
-CORPORA := "broken spacing delimiters singlespace decorator tabs statements indentation lowercase variableformat"
+CORPORA := "broken decorator spacing indentation singlespace tabs delimiters statements outputdelimiter lowercase variableformat"
 
 # Print the available recipes (just with no arguments).
 default:

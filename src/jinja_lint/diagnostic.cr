@@ -28,6 +28,20 @@ module JinjaLint
       @severity.to_s.downcase
     end
 
+    # The same finding with a different severity: `--warn` reports a rule's
+    # findings as warnings instead of errors.
+    def with_severity(severity : Severity) : Diagnostic
+      Diagnostic.new(
+        rule_id: @rule_id,
+        rule_name: @rule_name,
+        severity: severity,
+        path: @path,
+        line: @line,
+        column: @column,
+        message: @message,
+      )
+    end
+
     # Findings are ordered by file, then position, then rule so that output is
     # stable across runs and diffable in CI.
     def sort_key : Tuple(String, Int32, Int32, String)

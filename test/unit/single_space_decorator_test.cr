@@ -32,7 +32,7 @@ describe JinjaLint::Rules::SingleSpaceDecorator do
 
     assert_equal 2, diagnostics.size
     first = diagnostics.first
-    assert_equal "S4", first.rule_id
+    assert_equal "S1", first.rule_id
     assert_equal "single-space-decorator", first.rule_name
     assert_equal JinjaLint::Severity::Warning, first.severity
     assert_equal "t.j2", first.path
@@ -50,7 +50,7 @@ describe JinjaLint::Rules::SingleSpaceDecorator do
 
   it "is named and described" do
     rule = JinjaLint::Rules::SingleSpaceDecorator.new
-    assert_equal "S4", rule.id
+    assert_equal "S1", rule.id
     assert_equal "single-space-decorator", rule.name
     refute_empty rule.description
   end

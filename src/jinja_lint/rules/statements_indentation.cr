@@ -1,6 +1,6 @@
 module JinjaLint
   module Rules
-    # S7 - block tags line up with the tag that opens their block:
+    # S3 - block tags line up with the tag that opens their block:
     #
     #     {% for item in items %}
     #       {{ item }}
@@ -12,7 +12,7 @@ module JinjaLint
     # needs no parser and works the same on broken templates.
     #
     # Only a tag that owns its line is checked: a tag in the middle of a line is
-    # S6's finding, and a line indented with tabs is S5's. A closing tag whose
+    # S7's finding, and a line indented with tabs is S5's. A closing tag whose
     # opener is missing or mismatched is left alone, because S0 reports it.
     class StatementsIndentation < Rule
       # Statements opened by `{% name %}` and closed by `{% endname %}`.
@@ -31,7 +31,7 @@ module JinjaLint
         column : Int32
 
       def id : String
-        "S7"
+        "S3"
       end
 
       def name : String

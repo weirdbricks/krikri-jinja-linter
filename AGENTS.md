@@ -9,8 +9,10 @@ A static Jinja2 linter in Crystal, depending on
 are inspired by `aristanetworks/j2lint`; implementations, output format and
 configuration are our own. Nothing here is a port of j2lint source.
 
-State: all ten rules (S0-S7, V1, V2) are implemented. S0 is the only rule that
-uses the engine; the others are source-text checks over `Scanner.segments`.
+State: all eleven rules (S0-S8, V1, V2) are implemented. S0 is the only rule
+that uses the engine; the others are source-text checks over `Scanner.segments`.
+Rule IDs follow j2lint v1.3.0; S8 is our own addition (a statement written in
+`{{ }}`), so it sits outside the upstream ID block.
 The rule table and open questions live in the workspace proposal at
 `../J2LINT_CRYSTAL.md`; its findings are kept locally, not in the repo.
 
@@ -52,8 +54,9 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
 - **krikri-jinja is clean-room** (implemented from the Jinja2 docs only, never
   from Jinja2 source). Do not consult Jinja2 or j2lint implementation source to
   write rules; use the public docs and our own tests.
-- **Exit codes are a contract**: 0 clean, 1 findings, 2 usage error. CI and the
-  smoke recipe depend on them.
+- **Exit codes are a contract**: 0 clean, 1 findings, 2 usage error. A finding
+  from a rule named by `--warn` does not fail the run, so those runs exit 0. CI
+  and the smoke recipe depend on the numbers.
 - Keep the rule table in `README.md`, `Rules.all`, and the tests in sync when a
   rule is added or changed.
 - The license is MIT (`LICENSE.md`, matching `license:` in `shard.yml`);
@@ -62,9 +65,9 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
 ## Layout conventions
 
 - One rule per file under `src/jinja_lint/rules/`, registered in
-  `src/jinja_lint/rules.cr`. A rule implements `id`, `name`, `description`,
-  `run(source) : Array(Diagnostic)` and is stateless (a rule instance is shared
-  across all files in a run).
+  `src/jinja_lint/rules.cr` in ID order. A rule implements `id`, `name`,
+  `description`, `run(source) : Array(Diagnostic)` and is stateless (a rule
+  instance is shared across all files in a run).
 - Diagnostics carry a 1-based line and an optional column. Use `Severity::Error`
   for anything that makes the template invalid or unrenderable, `Warning` for
   style. Source-text rules may fill in `column`; engine-derived findings get a
@@ -79,11 +82,13 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   validity is S0's job. Tags inside `{% raw %}...{% endraw %}` are skipped, since
   the engine copies them verbatim. `Scanner.first_word` gives a tag body's
   leading keyword for the rules that classify statements.
-- Shared source-text helpers live next to the scanner: `DecoratorSpace` (S3/S4's
+- Shared source-text helpers live next to the scanner: `DecoratorSpace` (S1/S4's
   "one space inside the delimiters" check, driven by `Segment#body` so trim
-  markers are handled once) and `Identifier` (the variable-reference scan V1 and
-  V2 share, which skips attributes, filters, keyword arguments, dict keys, test
-  names and keywords). Extend these rather than growing another copy.
+  markers are handled once), `Identifier` (the variable-reference scan V1 and V2
+  share, which skips attributes, filters, keyword arguments, dict keys, test
+  names and keywords) and `DisableDirective` (the per-file
+  `{# j2lint: disable=S6 #}` comments `Linter#rules_for` applies). Extend these
+  rather than growing another copy.
 - Every rule instance is shared across files in a run, so rules must stay
   stateless (a rule instance is created once in `Rules.all`).
 - **Tests use our minitest fork** (`weirdbricks/minitest.cr`, the same tag
@@ -93,17 +98,30 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   `refute_includes`, `assert_raises`, ...). There is no `crystal spec` path: the
   runner globs `test/**/*_test.cr` into `.minitest_all.cr` and builds one binary.
   Every `it` needs a unique name (the fork makes duplicates a compile error).
+- CLI flags: `-f/--format`, `-j/--json`, `-e/--extensions`, `-s/--stdin`,
+  `-v/--verbose`, `-l/--list` (with `--list-rules` kept as an alias),
+  `--version`, `-h/--help`. `-i/--ignore` and `-w/--warn` are pulled out of
+  argv before OptionParser runs (`CLI#rule_options`), so they can take
+  a list: `-i S1 S2 -- templates/`.
+- `--warn` keeps a rule's findings in the output but takes them out of the exit
+  code, and reports them as warnings; `--ignore` drops the rule from the run.
+  The per-file `{# j2lint: disable=... #}` comments in `DisableDirective` are
+  the third switch, applied per template by `Linter#rules_for`.
+- S3 does not copy j2lint's "a statement nested in a block must be indented 4
+  more spaces" check: upstream reports every nested statement whatever its
+  indentation, even a correctly indented one, so only the alignment half is
+  implemented here.
 - Every source file has a matching test file, and every CLI flag, exit code and
   diagnostic field is asserted somewhere. When adding a rule, add a test file,
   register the rule, and add clean/broken fixtures.
 - Fixtures: `test/fixtures/clean/` must stay clean. Each violation corpus holds
   templates that must report one rule and nothing else: `broken/` (S0),
-  `spacing/` (S1), `delimiters/` (S2), `singlespace/` (S3), `decorator/` (S4),
-  `tabs/` (S5), `statements/` (S6), `indentation/` (S7), `lowercase/` (V1),
-  `variableformat/` (V2). `Linter.templates_in` plus that map in
-  `test/unit/linter_test.cr` is what keeps the corpora honest. Add a corpus and a
-  fixture whenever a rule's edge case changes, and list it in `just smoke` and
-  the CI smoke step too.
+  `decorator/` (S1), `spacing/` (S2), `indentation/` (S3), `singlespace/` (S4),
+  `tabs/` (S5), `delimiters/` (S6, the trim markers), `statements/` (S7),
+  `outputdelimiter/` (S8), `lowercase/` (V1), `variableformat/` (V2).
+  `Linter.templates_in` plus that map in `test/unit/linter_test.cr` is what keeps
+  the corpora honest. Add a corpus and a fixture whenever a rule's edge case
+  changes, and list it in `just smoke` and the CI smoke step too.
 
 ## krikri-jinja API notes (verified against v1.2.0)
 
@@ -121,12 +139,12 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   failures report the offending token's line.
 - `{% spaceless %}` and `{% debug %}` parse since v1.1.0 (`Nodes::SpacelessNode`,
   `Nodes::DebugNode`), so templates using them are clean. `spaceless` is also
-  listed in S2's `KEYWORDS` and S7's `OPENERS`, since it is a block.
+  listed in S8's `KEYWORDS` and S3's `OPENERS`, since it is a block.
 - The i18n tags parse since v1.2.0 (`Nodes::TransNode`): `{% trans %}` takes
   `name=expr` substitution arguments and an optional `trimmed`/`notrimmed`
   marker, and `{% pluralize %}` splits the singular and plural bodies. A
   `pluralize` or `endtrans` outside a `trans` block is still an error. `trans`
-  is in S7's `OPENERS`, `pluralize` in its `MID_TAGS` (matched against a `trans`
-  opener), and all three in S2's `KEYWORDS`.
+  is in S3's `OPENERS`, `pluralize` in its `MID_TAGS` (matched against a `trans`
+  opener), and all three in S8's `KEYWORDS`.
 - No known engine gap produces false S0 findings today. Templates using the i18n
   tags, `{% spaceless %}` and `{% debug %}` lint clean.

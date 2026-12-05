@@ -69,6 +69,15 @@ describe JinjaLint::Diagnostic do
     ], sorted.map(&.sort_key)
   end
 
+  it "copies a diagnostic with another severity" do
+    downgraded = syntax_diagnostic(column: 4).with_severity(JinjaLint::Severity::Warning)
+
+    assert_equal JinjaLint::Severity::Warning, downgraded.severity
+    assert_equal "t.j2:7:4: warning[S0] unclosed tag", downgraded.to_s
+    assert_equal "S0", downgraded.rule_id
+    assert_equal "jinja-syntax-error", downgraded.rule_name
+  end
+
   it "compares diagnostics by value" do
     assert_equal syntax_diagnostic, syntax_diagnostic
     refute_equal syntax_diagnostic, syntax_diagnostic(column: 1)

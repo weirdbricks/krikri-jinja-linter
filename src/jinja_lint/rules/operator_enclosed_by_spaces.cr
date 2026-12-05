@@ -1,6 +1,6 @@
 module JinjaLint
   module Rules
-    # S1 - symbolic operators must be enclosed by spaces, so `{{ a+b }}` and
+    # S2 - symbolic operators must be enclosed by spaces, so `{{ a+b }}` and
     # `{{ title|upper }}` read like `{{ a + b }}` and `{{ title | upper }}`.
     #
     # The check runs over the text inside `{{ }}` and `{% %}` only, skipping
@@ -8,7 +8,7 @@ module JinjaLint
     # positions are exempt: `{{ -1 }}`, `{{ x == -1 }}`, `{{ f(*args) }}`.
     #
     # `=` is not checked: keyword arguments (`default("x", true=false)`) and
-    # `{% set x = 1 %}` are assignment, not comparison, and S3 covers the
+    # `{% set x = 1 %}` are assignment, not comparison, and S4 covers the
     # spacing around them.
     class OperatorEnclosedBySpaces < Rule
       # Longest first: `==` must win over `=`, `**` over `*`, `>=` over `>`.
@@ -19,7 +19,7 @@ module JinjaLint
       UNARY_KEYWORDS = %w[and else if in is not or]
 
       def id : String
-        "S1"
+        "S2"
       end
 
       def name : String
@@ -107,7 +107,7 @@ module JinjaLint
         end
       end
 
-      # Any whitespace on both sides is enough; S3 is the rule that asks for
+      # Any whitespace on both sides is enough; S4 is the rule that asks for
       # exactly one space. An operator at the very edge of a tag is a missing
       # operand, which is S0's finding, so it is not reported here.
       private def enclosed?(text : String, index : Int32, operator : String) : Bool

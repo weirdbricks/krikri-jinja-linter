@@ -1,6 +1,6 @@
 module JinjaLint
-  # Shared check for the two "single space inside the delimiters" rules: S3 for
-  # `{% %}` statements and S4 for `{{ }}` expressions.
+  # Shared check for the two "single space inside the delimiters" rules: S4 for
+  # `{% %}` statements and S1 for `{{ }}` expressions.
   #
   # Whitespace-trim markers belong to the delimiter (`{%- if x -%}` is
   # `{% if x %}` plus trimming), so callers pass `Segment#body`, which has them

@@ -3,6 +3,7 @@ require "option_parser"
 require "./diagnostic"
 require "./linter"
 require "./rules"
+require "./source"
 
 module JinjaLint
   # Command line interface: exit 0 when nothing fires, 1 when at least one rule
@@ -11,6 +12,9 @@ module JinjaLint
     EXIT_OK       = 0
     EXIT_FINDINGS = 1
     EXIT_USAGE    = 2
+
+    # The path shown for a template read from standard input.
+    STDIN_PATH = "<stdin>"
 
     enum Format
       Text
@@ -26,14 +30,20 @@ module JinjaLint
       property? version = false
       property? list_rules = false
       property? usage_error = false
+      property? verbose = false
+      property? stdin = false
       property paths = [] of String
+      property ignored = [] of String
+      property warned = [] of String
+      property extensions = Linter::TEMPLATE_EXTENSIONS
     end
 
-    def self.run(argv : Array(String), output : IO = STDOUT, error_io : IO = STDERR) : Int32
-      new(output, error_io).run(argv)
+    def self.run(argv : Array(String), output : IO = STDOUT, error_io : IO = STDERR,
+                 input : IO = STDIN) : Int32
+      new(output, error_io, input).run(argv)
     end
 
-    def initialize(@output : IO, @error_io : IO)
+    def initialize(@output : IO, @error_io : IO, @input : IO = STDIN)
     end
 
     def run(argv : Array(String)) : Int32
@@ -46,29 +56,72 @@ module JinjaLint
       return EXIT_OK if print_version(options)
       return EXIT_USAGE if options.usage_error?
       return list_rules if options.list_rules?
-      return EXIT_USAGE unless valid_paths?(options.paths)
+      return EXIT_USAGE unless valid_paths?(options)
 
-      templates = Linter.expand(options.paths)
-      report(lint(templates), templates.size, options.format)
+      linter = Linter.new(enabled_rules(options))
+      if options.stdin?
+        diagnostics = linter.lint(Source.new(STDIN_PATH, @input.gets_to_end))
+        return report(diagnostics.sort_by!(&.sort_key), 1, options)
+      end
+
+      templates = Linter.expand(options.paths, options.extensions)
+      report(lint(linter, templates), templates.size, options)
     end
 
-    private def lint(templates : Array(String)) : Array(Diagnostic)
-      linter = Linter.new
-      diagnostics = [] of Diagnostic
-      templates.each { |path| diagnostics.concat(linter.lint_file(path)) }
-      diagnostics.sort_by!(&.sort_key)
+    private def lint(linter : Linter, templates : Array(String)) : Array(Diagnostic)
+      found = [] of Diagnostic
+      templates.each { |path| found.concat(linter.lint_file(path)) }
+      found.sort_by!(&.sort_key)
     end
 
-    private def report(diagnostics : Array(Diagnostic), template_count : Int32, format : Format) : Int32
-      if format.json?
-        @output.puts diagnostics.to_json
+    # The configured rule set minus the rules `--ignore` names. Ignored rules are
+    # dropped before linting, so their findings never appear at all.
+    private def enabled_rules(options : Options) : Array(Rule)
+      ignored = rule_ids(options.ignored)
+      Rules.all.reject { |rule| ignored.includes?(rule.id) }
+    end
+
+    # Maps `--ignore`/`--warn` values (IDs or names) to rule IDs.
+    private def rule_ids(values : Array(String)) : Array(String)
+      values.compact_map { |value| Rules.find(value).try(&.id) }
+    end
+
+    private def report(diagnostics : Array(Diagnostic), template_count : Int32,
+                       options : Options) : Int32
+      warned = rule_ids(options.warned)
+      findings = diagnostics.map do |diagnostic|
+        warned.includes?(diagnostic.rule_id) ? diagnostic.with_severity(Severity::Warning) : diagnostic
+      end
+
+      if options.format.json?
+        @output.puts findings.to_json
+      elsif options.verbose?
+        print_verbose(findings)
       else
-        diagnostics.each { |diagnostic| @output.puts diagnostic }
-        unless diagnostics.empty?
-          @output.puts "#{diagnostics.size} problem(s) in #{template_count} template(s)"
+        findings.each { |diagnostic| @output.puts diagnostic }
+      end
+
+      unless findings.empty? || options.format.json?
+        @output.puts "#{findings.size} problem(s) in #{template_count} template(s)"
+      end
+
+      # `--warn` moves a rule out of the failure set: its findings are still
+      # printed, but they no longer make the run fail.
+      failing = findings.reject { |diagnostic| warned.includes?(diagnostic.rule_id) }
+      failing.empty? ? EXIT_OK : EXIT_FINDINGS
+    end
+
+    # Verbose output groups the findings under the file they belong to, so a
+    # multi-file run reads like a report instead of one flat list.
+    private def print_verbose(findings : Array(Diagnostic)) : Nil
+      findings.group_by(&.path).each do |path, group|
+        @output.puts path
+        group.each do |diagnostic|
+          location = "#{diagnostic.line}"
+          location += ":#{diagnostic.column}" if diagnostic.column
+          @output.puts "  #{location}: #{diagnostic.severity_label}[#{diagnostic.rule_id}] #{diagnostic.message}"
         end
       end
-      diagnostics.empty? ? EXIT_OK : EXIT_FINDINGS
     end
 
     private def print_version(options : Options) : Bool
@@ -84,12 +137,19 @@ module JinjaLint
       EXIT_OK
     end
 
-    private def valid_paths?(paths : Array(String)) : Bool
-      if paths.empty?
+    private def valid_paths?(options : Options) : Bool
+      if options.stdin?
+        if options.paths.empty?
+          return true
+        end
+        @error_io.puts "jinja-lint: --stdin reads the template from standard input, so no paths are allowed"
+        return false
+      end
+      if options.paths.empty?
         @error_io.puts "jinja-lint: no paths given (try --help)"
         return false
       end
-      missing = paths.reject { |path| File.exists?(path) }
+      missing = options.paths.reject { |path| File.exists?(path) }
       missing.each { |path| @error_io.puts "jinja-lint: no such file or directory: #{path}" }
       missing.empty?
     end
@@ -99,25 +159,37 @@ module JinjaLint
       parser = OptionParser.new
       parser.banner = "Usage: jinja-lint [options] PATH..."
       parser.on("-f FORMAT", "--format=FORMAT", "Output format: text (default) or json") do |value|
-        case value
-        when "text"
-          options.format = Format::Text
-        when "json"
-          options.format = Format::Json
-        else
-          options.usage_error = true
-          @error_io.puts "jinja-lint: unknown format #{value.inspect} (expected text or json)"
-        end
+        options.format = parse_format(value, options)
       end
-      parser.on("--list-rules", "List the available rules and exit") do |_flag|
+      parser.on("-j", "--json", "Shorthand for --format json") do |_flag|
+        options.format = Format::Json
+      end
+      parser.on("-e LIST", "--extensions=LIST",
+        "Comma separated template extensions (default: j2,jinja,jinja2)") do |value|
+        options.extensions = parse_extensions(value, options)
+      end
+      parser.on("-s", "--stdin", "Read the template from standard input") do |_flag|
+        options.stdin = true
+      end
+      parser.on("-v", "--verbose", "Group the findings by file") do |_flag|
+        options.verbose = true
+      end
+      parser.on("-l", "--list", "List the available rules and exit") do |_flag|
         options.list_rules = true
       end
-      parser.on("-v", "--version", "Print the version and exit") do |_flag|
+      parser.on("--list-rules", "Alias for --list") do |_flag|
+        options.list_rules = true
+      end
+      parser.on("--version", "Print the version and exit") do |_flag|
         options.version = true
       end
       parser.on("-h", "--help", "Show this help and exit") do |_flag|
         options.help = true
       end
+      parser.separator("")
+      parser.separator("Rule selection, by ID or name, comma separated and repeatable:")
+      parser.separator("  -i, --ignore RULE...   drop these rules from the run")
+      parser.separator("  -w, --warn RULE...     report these rules, but exit 0")
       parser.unknown_args do |before, after|
         options.paths.concat(before)
         options.paths.concat(after)
@@ -130,8 +202,80 @@ module JinjaLint
         options.usage_error = true
         @error_io.puts "jinja-lint: option #{flag} requires a value"
       end
-      parser.parse(argv)
+      parser.parse(rule_options(argv, options))
       {parser, options}
+    end
+
+    # `--ignore` and `--warn` take a list of rule IDs or names, either repeated
+    # or as a space or comma separated list: `-i S1 S2 -- templates/`. They are
+    # pulled out of argv here because OptionParser consumes one value per flag,
+    # and the `--` before the paths is optional for us.
+    private def rule_options(argv : Array(String), options : Options) : Array(String)
+      remaining = [] of String
+      index = 0
+      while index < argv.size
+        arg = argv[index]
+        if arg == "-i" || arg == "--ignore" || arg == "-w" || arg == "--warn"
+          target = (arg == "-i" || arg == "--ignore") ? options.ignored : options.warned
+          index += 1
+          start = index
+          while index < argv.size && rule_value?(argv[index])
+            target.concat(argv[index].split(','))
+            index += 1
+          end
+          if start == index
+            options.usage_error = true
+            @error_io.puts "jinja-lint: #{arg} needs at least one rule id or name"
+          end
+        elsif arg.starts_with?("--ignore=") || arg.starts_with?("--warn=")
+          target = arg.starts_with?("--ignore=") ? options.ignored : options.warned
+          arg.split('=', 2)[1].split(',').each do |name|
+            if Rules.find(name)
+              target << name
+            else
+              options.usage_error = true
+              @error_io.puts "jinja-lint: unknown rule #{name.inspect}"
+            end
+          end
+          index += 1
+        else
+          remaining << arg
+          index += 1
+        end
+      end
+      remaining
+    end
+
+    # A token is part of an ignore/warn list while it names a rule.
+    private def rule_value?(value : String) : Bool
+      !value.empty? && value.split(',').all? { |name| !Rules.find(name).nil? }
+    end
+
+    private def parse_format(value : String, options : Options) : Format
+      case value
+      when "text"
+        Format::Text
+      when "json"
+        Format::Json
+      else
+        options.usage_error = true
+        @error_io.puts "jinja-lint: unknown format #{value.inspect} (expected text or json)"
+        options.format
+      end
+    end
+
+    # `--extensions j2,html` is the friendly spelling; a leading dot is
+    # optional, so `.j2` and `j2` mean the same thing.
+    private def parse_extensions(value : String, options : Options) : Array(String)
+      extensions = value.split(',').map(&.strip).reject(&.empty?).map do |extension|
+        extension.starts_with?('.') ? extension : ".#{extension}"
+      end
+      if extensions.empty?
+        options.usage_error = true
+        @error_io.puts "jinja-lint: --extensions needs at least one extension"
+        return options.extensions
+      end
+      extensions
     end
   end
 end

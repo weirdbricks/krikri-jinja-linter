@@ -3,7 +3,7 @@ require "yaml"
 
 describe JinjaLint do
   it "is at 0.2.0" do
-    assert_equal "0.2.0", JinjaLint::VERSION
+    assert_equal "0.3.0", JinjaLint::VERSION
   end
 
   it "keeps shard.yml and VERSION in step" do

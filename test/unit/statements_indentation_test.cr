@@ -21,7 +21,7 @@ describe JinjaLint::Rules::StatementsIndentation do
 
     assert_equal 1, diagnostics.size
     finding = diagnostics.first
-    assert_equal "S7", finding.rule_id
+    assert_equal "S3", finding.rule_id
     assert_equal "jinja-statements-indentation", finding.rule_name
     assert_equal JinjaLint::Severity::Warning, finding.severity
     assert_equal "t.j2", finding.path
@@ -89,7 +89,7 @@ describe JinjaLint::Rules::StatementsIndentation do
 
   it "is named and described" do
     rule = JinjaLint::Rules::StatementsIndentation.new
-    assert_equal "S7", rule.id
+    assert_equal "S3", rule.id
     assert_equal "jinja-statements-indentation", rule.name
     refute_empty rule.description
   end

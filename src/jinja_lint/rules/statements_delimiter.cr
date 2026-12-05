@@ -1,22 +1,16 @@
 module JinjaLint
   module Rules
-    # S2 - a jinja statement goes in `{% %}`, never in `{{ }}`.
+    # S6 - a `{% %}` statement uses plain delimiters, without the whitespace-trim
+    # markers: `{%- if x %}`, `{%+ if x %}` and `{% if x -%}` are all findings.
     #
-    # `{{ endfor }}` and `{{ block }}` parse as ordinary expressions, so they
-    # render as undefined variables instead of opening or closing a block, and
-    # S0 cannot see the mistake. This rule looks at the first word of every
-    # `{{ }}` tag and reports it when the word is a block keyword.
+    # The markers are valid Jinja2, but they make the rendered whitespace around
+    # a statement depend on characters that are easy to miss in review, and the
+    # tag reads differently from the statement it holds. Expressions are not
+    # checked: `{{- name -}}` trims only around a value, and S1 keeps its inner
+    # spacing honest.
     class StatementsDelimiter < Rule
-      # Openers, closers and mid-block tags: never valid as an expression.
-      KEYWORDS = %w[
-        autoescape block break call continue do elif else endautoescape
-        endblock endcall endfilter endfor endif endmacro endraw endset
-        endspaceless endtrans endwith extends filter for from if import
-        include macro pluralize raw set spaceless trans with
-      ]
-
       def id : String
-        "S2"
+        "S6"
       end
 
       def name : String
@@ -24,17 +18,15 @@ module JinjaLint
       end
 
       def description : String
-        "Jinja statements must use {% %} delimiters, not {{ }}."
+        "Jinja statements must not use {%- or {%+ or -%} as delimiters."
       end
 
       def run(source : Source) : Array(Diagnostic)
         found = [] of Diagnostic
         Scanner.segments(source.text).each do |segment|
-          next unless segment.expression?
-          text, offset = segment.body
-          word = Scanner.first_word(text)
-          next if word.nil? || !KEYWORDS.includes?(word[0])
-          line, column = source.line_column(offset + word[1])
+          next unless segment.statement?
+          next unless trimmed?(segment.text)
+          line, column = source.line_column(segment.offset - 2)
           found << Diagnostic.new(
             rule_id: id,
             rule_name: name,
@@ -42,10 +34,16 @@ module JinjaLint
             path: source.path,
             line: line,
             column: column,
-            message: "statement keyword #{word[0].inspect} must use {% %} delimiters",
+            message: "a jinja statement must not use a whitespace-trim marker as a delimiter",
           )
         end
         found
+      end
+
+      # `Segment#text` keeps the markers, since they belong to the delimiters.
+      private def trimmed?(text : String) : Bool
+        return true if text.starts_with?('-') || text.starts_with?('+')
+        text.ends_with?('-')
       end
     end
   end

@@ -1,4 +1,5 @@
 require "./source"
+require "./disable_directive"
 require "./diagnostic"
 require "./rule"
 require "./rules"
@@ -16,10 +17,12 @@ module JinjaLint
     def initialize(@rules : Array(Rule) = Rules.all)
     end
 
+    # A template can switch rules off for itself with a `{# j2lint: disable= #}`
+    # comment, so the rule set is decided per source.
     def lint(source : Source) : Array(Diagnostic)
-      found = [] of Diagnostic
-      @rules.each { |rule| found.concat(rule.run(source)) }
-      found
+      rules_for(source).each_with_object([] of Diagnostic) do |rule, found|
+        found.concat(rule.run(source))
+      end
     end
 
     def lint(path : String, text : String) : Array(Diagnostic)
@@ -30,22 +33,31 @@ module JinjaLint
       lint(Source.new(path, File.read(path)))
     end
 
-    def self.template?(path : String) : Bool
-      TEMPLATE_EXTENSIONS.any? { |extension| path.ends_with?(extension) }
+    # The rules that lint one source: the configured set minus the ones the
+    # template disables.
+    def rules_for(source : Source) : Array(Rule)
+      disabled = DisableDirective.disabled(source.text)
+      @rules.reject { |rule| disabled.includes?(rule.id) || disabled.includes?(rule.name) }
     end
 
-    def self.templates_in(directory : String) : Array(String)
+    def self.template?(path : String, extensions : Array(String) = TEMPLATE_EXTENSIONS) : Bool
+      extensions.any? { |extension| path.ends_with?(extension) }
+    end
+
+    def self.templates_in(directory : String,
+                          extensions : Array(String) = TEMPLATE_EXTENSIONS) : Array(String)
       Dir.glob(File.join(directory, "**", "*")).select do |path|
-        File.file?(path) && template?(path)
+        File.file?(path) && template?(path, extensions)
       end
     end
 
     # Expands the command line's paths into a de-duplicated, sorted file list.
-    def self.expand(paths : Array(String)) : Array(String)
+    def self.expand(paths : Array(String),
+                    extensions : Array(String) = TEMPLATE_EXTENSIONS) : Array(String)
       expanded = [] of String
       paths.each do |path|
         if File.directory?(path)
-          expanded.concat(templates_in(path))
+          expanded.concat(templates_in(path, extensions))
         else
           expanded << path
         end

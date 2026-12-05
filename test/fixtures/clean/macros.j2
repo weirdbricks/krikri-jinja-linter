@@ -1,4 +1,3 @@
-{% macro badge(name, kind="info") -%}
+{% macro badge(name, kind="info") %}
 <span class="{{ kind }}">{{ name }}</span>
-{%- endmacro %}
-{{ badge("ok") | trim }}
+{% endmacro %}

@@ -17,5 +17,5 @@ require "./jinja_lint/cli"
 # output format, configuration and exit codes are this project's own. See
 # README.md for usage and the current status.
 module JinjaLint
-  VERSION = "0.2.0"
+  VERSION = "0.3.0"
 end
