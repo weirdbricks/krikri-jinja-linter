@@ -6,7 +6,7 @@ shards:
 
   krikri-jinja:
     git: https://github.com/weirdbricks/krikri-jinja.git
-    version: 1.1.0+git.commit.077457f40f45675042b2d9f242a70209a46c2370
+    version: 1.2.0+git.commit.7fe054d35e2af43c65a7345d8b280f0a61213573
 
   minitest:
     git: https://github.com/weirdbricks/minitest.cr.git

@@ -1,0 +1,17 @@
+{% trans %}
+  Hello world
+{% endtrans %}
+{% trans user=name %}
+  Hello {{ user }}
+{% endtrans %}
+{% trans count=items | length %}
+  {{ count }} item
+{% pluralize %}
+  {{ count }} items
+{% endtrans %}
+{% trans trimmed %}
+  spaced
+{% endtrans %}
+{%- trans notrimmed -%}
+  kept
+{%- endtrans -%}

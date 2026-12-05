@@ -12,6 +12,7 @@ describe JinjaLint::Rules::StatementsIndentation do
     rule = JinjaLint::Rules::StatementsIndentation.new
     assert_empty rule.run(lint_source("{% if a %}\n  x\n{% elif b %}\n  y\n{% else %}\n  z\n{% endif %}"))
     assert_empty rule.run(lint_source("{% for x in xs %}\n  {{ x }}\n{% else %}\n  none\n{% endfor %}"))
+    assert_empty rule.run(lint_source("{% trans count=n %}\n  one\n{% pluralize %}\n  many\n{% endtrans %}"))
   end
 
   it "reports a closing tag that does not line up" do
@@ -35,6 +36,14 @@ describe JinjaLint::Rules::StatementsIndentation do
     assert_equal 1, diagnostics.size
     assert_equal 3, diagnostics.first.column
     assert_includes diagnostics.first.message, %("else" must line up with "if")
+  end
+
+  it "reports a pluralize tag that does not line up with its trans block" do
+    diagnostics = JinjaLint::Rules::StatementsIndentation.new.run(
+      lint_source("{% trans count=n %}\n  one\n  {% pluralize %}\n  many\n{% endtrans %}"))
+    assert_equal 1, diagnostics.size
+    assert_equal 3, diagnostics.first.column
+    assert_includes diagnostics.first.message, %("pluralize" must line up with "trans")
   end
 
   it "ignores tags that do not own their line" do

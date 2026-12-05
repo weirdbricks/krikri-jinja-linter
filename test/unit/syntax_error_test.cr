@@ -78,12 +78,29 @@ describe JinjaLint::Rules::SyntaxError do
     assert_empty rule.run(JinjaLint::Source.new("debug.j2", "{% debug %}"))
   end
 
-  it "reports the i18n trans tag the engine does not support" do
-    diagnostics = JinjaLint::Rules::SyntaxError.new.run(
-      JinjaLint::Source.new("i18n.j2", "{% trans %}hello{% endtrans %}"))
+  it "accepts the i18n trans tags" do
+    rule = JinjaLint::Rules::SyntaxError.new
+    assert_empty rule.run(JinjaLint::Source.new("i18n.j2",
+      "{% trans %}hello{% endtrans %}"))
+    assert_empty rule.run(JinjaLint::Source.new("i18n.j2",
+      "{% trans user=user %}hello {{ user }}{% endtrans %}"))
+    assert_empty rule.run(JinjaLint::Source.new("i18n.j2",
+      "{% trans count=items %}\none{% pluralize %}\nmany{% endtrans %}"))
+    assert_empty rule.run(JinjaLint::Source.new("i18n.j2",
+      "{% trans trimmed %}hello{% endtrans %}"))
+    assert_empty rule.run(JinjaLint::Source.new("i18n.j2",
+      "{%- trans notrimmed -%}hello{%- endtrans -%}"))
+  end
 
-    assert_equal 1, diagnostics.size
-    assert_includes diagnostics.first.message, "unknown tag"
+  it "reports a pluralize or endtrans outside a trans block" do
+    rule = JinjaLint::Rules::SyntaxError.new
+    %w[pluralize endtrans].each do |tag|
+      diagnostics = rule.run(JinjaLint::Source.new("i18n.j2", "{% #{tag} %}"))
+
+      assert_equal 1, diagnostics.size
+      assert_equal 1, diagnostics.first.line
+      assert_includes diagnostics.first.message, "unknown tag"
+    end
   end
 
   it "is named and described" do

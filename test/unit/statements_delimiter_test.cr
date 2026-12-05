@@ -9,6 +9,7 @@ describe JinjaLint::Rules::StatementsDelimiter do
     assert_empty rule.run(lint_source("{{ endforx }}"))
     assert_empty rule.run(lint_source("{# {{ endfor }} in a comment is text #}"))
     assert_empty rule.run(lint_source("{% spaceless %}\n  <p>{{ x }}</p>\n{% endspaceless %}"))
+    assert_empty rule.run(lint_source("{% trans count=n %}\n  one\n{% pluralize %}\n  many\n{% endtrans %}"))
   end
 
   it "reports a block keyword inside expression delimiters" do
@@ -41,6 +42,16 @@ describe JinjaLint::Rules::StatementsDelimiter do
     assert_equal 2, diagnostics.size
     assert_includes diagnostics.first.message, "spaceless"
     assert_includes diagnostics.last.message, "endspaceless"
+  end
+
+  it "reports an i18n keyword inside expression delimiters" do
+    diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
+      lint_source("{{ trans }}\n{{ pluralize }}\n{{ endtrans }}"))
+
+    assert_equal 3, diagnostics.size
+    assert_includes diagnostics.first.message, "trans"
+    assert_includes diagnostics[1].message, "pluralize"
+    assert_includes diagnostics.last.message, "endtrans"
   end
 
   it "reports one finding per offending tag" do

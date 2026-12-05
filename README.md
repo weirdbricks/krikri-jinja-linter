@@ -21,9 +21,10 @@ rest are source-text checks over the tags the scanner finds. The AST is still
 unused, and it is what later rules (unused `{% set %}`, undefined variables) will
 build on.
 
-S0 accepts every tag the krikri-jinja engine parses, including `{% spaceless %}`
-and `{% debug %}` (engine v1.1.0). The i18n tags (`{% trans %}`, `{% pluralize %}`,
-`{% endtrans %}`) are the one known gap and still report a syntax error.
+S0 accepts every tag the krikri-jinja engine parses (engine v1.2.0), including
+`{% spaceless %}`, `{% debug %}` and the i18n tags (`{% trans %}`,
+`{% pluralize %}`, `{% endtrans %}`, with the `trimmed`/`notrimmed` markers). No
+known engine gap remains.
 
 ## Usage
 
@@ -87,6 +88,10 @@ Rule details worth knowing:
 - `{% spaceless %}` is a block: S7 checks that its `{% endspaceless %}` lines up
   with it, and S2 reports `{{ spaceless }}` as a statement keyword. `{% debug %}`
   is standalone, and `{{ debug }}` stays a variable.
+- `{% trans %}` is a block too: S7 lines up its `{% pluralize %}` and
+  `{% endtrans %}` with it, and S2 reports `{{ trans }}`, `{{ pluralize }}` and
+  `{{ endtrans }}` as statement keywords. The variables a body substitutes
+  (`{{ count }}`) are checked by V1 and V2 like any other expression.
 
 ## Licensing
 
