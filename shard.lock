@@ -1,0 +1,14 @@
+version: 2.0
+shards:
+  ameba:
+    git: https://github.com/crystal-ameba/ameba.git
+    version: 1.7.0
+
+  krikri-jinja:
+    git: https://github.com/weirdbricks/krikri-jinja.git
+    version: 1.0.0+git.commit.fa292c4e0ab48c5b2387fa0543decdee66523a9c
+
+  minitest:
+    git: https://github.com/weirdbricks/minitest.cr.git
+    version: 1.8.2+git.commit.07ca8dab675476c7ee5a274d684faa8e7954f434
+
