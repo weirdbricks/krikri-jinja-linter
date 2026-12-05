@@ -7,7 +7,7 @@ module JinjaLint
     # Everything after S0 (spacing, delimiters, casing) is a source-text check
     # and needs no engine support.
     #
-    # Spike note: krikri-jinja raises every lexer/parser failure as
+    # Prototype note: krikri-jinja raises every lexer/parser failure as
     # TemplateError with `kind` left at its Runtime default, so this rule must
     # not filter on `kind`; any TemplateError out of the parser is a syntax
     # finding.

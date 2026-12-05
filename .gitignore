@@ -5,3 +5,4 @@
 /.minitest_all.cr
 /.minitest_all.bin
 /.minitest_all.hash
+/j2lint_NOTES.md

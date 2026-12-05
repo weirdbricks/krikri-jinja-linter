@@ -1,4 +1,4 @@
-# krikri-jinja-linter — see README.md for usage and SPIKE.md for status.
+# krikri-jinja-linter — see README.md for usage and PROTOTYPE.md for status.
 
 BIN := "bin/jinja-lint"
 

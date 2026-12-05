@@ -1,6 +1,6 @@
-# Spike findings (S0)
+# Prototype findings (S0)
 
-Scope of the spike: implement S0 (`jinja-syntax-error`) only, with a small
+Scope of the prototype: implement S0 (`jinja-syntax-error`) only, with a small
 good/broken corpus, and answer the proposal's questions 1 and 2 before
 committing to S1-V2.
 
@@ -67,7 +67,7 @@ directories), supports `--format text|json`, `--list-rules`, `--version` and
 `--help`, and exits 0/1/2. `test/fixtures/clean/` and `test/fixtures/broken/`
 are the corpus; `just smoke` and the `smoke` CI job lint both directories.
 
-Corpus output (what S0 looks like on the spike fixtures):
+Corpus output (what S0 looks like on the prototype fixtures):
 
 ```console
 $ jinja-lint test/fixtures/broken
@@ -83,17 +83,17 @@ test/fixtures/broken/unknown_tag.j2:1: error[S0] unknown tag "endif"
 
 The proposal says nothing is compiled or tested on a laptop, and CI is the
 standing gate (format, ameba, tests on latest and nightly, binary smoke run). To
-avoid handing CI a scaffold that has never compiled, the spike was verified once
-locally: a `--no-codegen` typecheck against the sibling `krikri-jinja` checkout,
-`scripts/minitest.sh` (51 tests), ameba and `crystal tool format --check`, plus the
-corpus run above. That was a one-off; CI stays the rule.
+avoid handing CI a scaffold that has never compiled, the prototype was verified
+once locally: a `--no-codegen` typecheck against the sibling `krikri-jinja`
+checkout, `scripts/minitest.sh` (51 tests), ameba and `crystal tool format
+`--check`, plus the corpus run above. That was a one-off; CI stays the rule.
 
 ## Open items carried forward
 
 - Empty and whitespace-only templates lint clean (exit 0), so the `line_count`
   clamp in S0 is defensive only.
 - Unexpected non-`TemplateError` exceptions are deliberately not rescued during
-  the spike: a crash is a finding. If a real template corpus crashes the
+  the prototype: a crash is a finding. If a real template corpus crashes the
   parser, add a guarded fallback rather than a blanket `rescue Exception`.
 - `shard.lock` is not committed yet (no local `shards install`); commit it from
   the first CI run or a deliberate resolution.

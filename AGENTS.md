@@ -9,9 +9,9 @@ A static Jinja2 linter in Crystal, depending on
 are inspired by `aristanetworks/j2lint`; implementations, output format and
 configuration are our own. Nothing here is a port of j2lint source.
 
-State: **spike**. S0 (`jinja-syntax-error`) is the only rule implemented. The
-rule table and open questions live in the workspace proposal at
-`../J2LINT_CRYSTAL.md`; findings from the spike are in `SPIKE.md`.
+State: **prototype**. S0 (`jinja-syntax-error`) is the only rule implemented.
+The rule table and open questions live in the workspace proposal at
+`../J2LINT_CRYSTAL.md`; findings from the prototype are in `PROTOTYPE.md`.
 
 ## Commands
 

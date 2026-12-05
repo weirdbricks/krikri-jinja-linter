@@ -12,7 +12,7 @@ require "./jinja_lint/cli"
 #
 # The rule set is inspired by aristanetworks/j2lint, but the rule behavior,
 # output format, configuration and exit codes are this project's own. See
-# README.md for usage and SPIKE.md for the current status.
+# README.md for usage and PROTOTYPE.md for the current status.
 module JinjaLint
   VERSION = "0.1.0"
 end
