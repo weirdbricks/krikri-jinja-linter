@@ -1,0 +1,99 @@
+# AGENTS.md
+
+Guidance for AI agents working in `krikri-jinja-linter`.
+
+## What this is
+
+A static Jinja2 linter in Crystal, depending on
+[krikri-jinja](https://github.com/weirdbricks/krikri-jinja) for parsing. Rules
+are inspired by `aristanetworks/j2lint`; implementations, output format and
+configuration are our own. Nothing here is a port of j2lint source.
+
+State: **spike**. S0 (`jinja-syntax-error`) is the only rule implemented. The
+rule table and open questions live in the workspace proposal at
+`../J2LINT_CRYSTAL.md`; findings from the spike are in `SPIKE.md`.
+
+## Commands
+
+```sh
+just install       # shards install (builds lib/ameba/bin/ameba via postinstall)
+just test          # scripts/minitest.sh (whole suite)
+just test-one test/unit/cli_test.cr
+just build         # bin/jinja-lint
+just lint          # ameba over every .cr file, src/ and test/
+just fmt           # crystal tool format .
+just fmt-check     # crystal tool format --check
+just smoke         # clean corpus must pass, broken corpus must report
+just hooks         # git config core.hooksPath .githooks
+```
+
+Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
+`scripts/minitest.sh -- -n /cli/` (name filter, minitest's `-n`).
+
+## Hard rules
+
+- **Nothing is compiled or tested on the laptop.** All builds and tests run in
+  GitHub Actions (`.github/workflows/ci.yml`). Write code and tests carefully;
+  the CI run is the verification step. Do not add local build scripts that
+  assume a compiler is present.
+- **ameba is the gate, everywhere.** `just lint` must be clean over `src/` and
+  `test/` with the default rule set of ameba 1.7.0 (the version `shard.yml` pins and
+  CI builds); `.ameba.yml` is deliberately exclusion-free.
+  Fix the code, do not add an exclusion. The tracked pre-commit hook
+  (`.githooks/pre-commit`) also compiles `src/main.cr` and
+  `test/minitest_helper.cr` with `--error-on-warnings`, so a clean commit means
+  no ameba findings and no compiler warnings.
+- **krikri-jinja stays untouched.** This repo consumes it as a `github:` tag
+  dependency (currently `v1.0.0`). If a rule needs a new public API, add it to
+  krikri-jinja as a small documented addition, tag a release, then bump the tag
+  here. Do not switch to a `path:` dependency.
+- **krikri-jinja is clean-room** (implemented from the Jinja2 docs only, never
+  from Jinja2 source). Do not consult Jinja2 or j2lint implementation source to
+  write rules; use the public docs and our own tests.
+- **Exit codes are a contract**: 0 clean, 1 findings, 2 usage error. CI and the
+  smoke recipe depend on them.
+- Keep the rule table in `README.md`, `Rules.all`, and the tests in sync when a
+  rule is added or changed.
+
+## Layout conventions
+
+- One rule per file under `src/jinja_lint/rules/`, registered in
+  `src/jinja_lint/rules.cr`. A rule implements `id`, `name`, `description`,
+  `run(source) : Array(Diagnostic)` and is stateless (a rule instance is shared
+  across all files in a run).
+- Diagnostics carry a 1-based line and an optional column. Use `Severity::Error`
+  for anything that makes the template invalid or unrenderable, `Warning` for
+  style. Source-text rules may fill in `column`; engine-derived findings get a
+  line only, because krikri-jinja tokens do not carry columns.
+- `Source#lines` is the parsed text split on newlines; prefer it over re-splitting
+  when a rule needs line content.
+- **Tests use our minitest fork** (`weirdbricks/minitest.cr`, the same tag
+  krikri pins), not the stdlib spec framework. Files live under `test/unit/`
+  named `*_test.cr`, require `../minitest_helper`, and use minitest's
+  `describe`/`it` DSL with classic assertions (`assert_equal`, `assert_empty`,
+  `refute_includes`, `assert_raises`, ...). There is no `crystal spec` path: the
+  runner globs `test/**/*_test.cr` into `.minitest_all.cr` and builds one binary.
+  Every `it` needs a unique name (the fork makes duplicates a compile error).
+- Every source file has a matching test file, and every CLI flag, exit code and
+  diagnostic field is asserted somewhere. When adding a rule, add a test file,
+  register the rule, and add clean/broken fixtures.
+- Fixtures: `test/fixtures/clean/` must stay clean, `test/fixtures/broken/` must
+  keep producing S0 findings. Add a fixture whenever a rule's edge case changes.
+
+## krikri-jinja API notes (verified against v1.0.0)
+
+- The shard entry file is `src/krikri_jinja.cr` (underscore), so the require is
+  `require "krikri-jinja/krikri_jinja"`; `require "krikri-jinja"` does not
+  resolve. krikri's own sources require it the same way.
+- `KrikriJinja::Parser.parse(source, options = LexerOptions.new)` is a public
+  parse-only entry point returning `Nodes::TemplateNode`; it raises
+  `KrikriJinja::TemplateError` on bad input. No rendering, no context needed.
+- `TemplateError` carries `line` (1-based), optional `column` (nil for lexer and
+  parser failures), `raw_message` (message without the `line N:` prefix) and
+  `kind`. `kind` stays at its `Runtime` default even for syntax failures, so
+  never filter S0 on `kind`.
+- Lines are useful: lexer failures report the line of the opening tag, parser
+  failures report the offending token's line.
+- Known engine gaps that can produce false S0 findings: `{% trans %}`/i18n,
+  `spaceless`, and `debug`. Decide per rule whether to warn or ignore before
+  claiming a syntax error.

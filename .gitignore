@@ -1,0 +1,7 @@
+/bin/
+/lib/
+/.shards/
+/.crystal/
+/.minitest_all.cr
+/.minitest_all.bin
+/.minitest_all.hash

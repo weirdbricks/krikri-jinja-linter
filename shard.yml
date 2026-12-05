@@ -1,0 +1,31 @@
+name: krikri-jinja-linter
+version: 0.1.0
+
+description: |
+  Static linter for Jinja2 templates, built on the krikri-jinja engine.
+  Rule behavior, output format and configuration are this project's own;
+  the rule set is inspired by aristanetworks/j2lint.
+
+authors:
+  - Krikri Contributors
+
+license: MIT
+
+crystal: ">= 1.20.0"
+
+targets:
+  jinja-lint:
+    main: src/main.cr
+
+dependencies:
+  krikri-jinja:
+    github: weirdbricks/krikri-jinja
+    tag: v1.0.0
+
+development_dependencies:
+  ameba:
+    github: crystal-ameba/ameba
+    version: "1.7.0"
+  minitest:
+    github: weirdbricks/minitest.cr
+    tag: v1.8.2-weirdbricks.1

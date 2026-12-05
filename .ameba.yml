@@ -1,0 +1,10 @@
+# ameba configuration for krikri-jinja-linter.
+#
+# The rule set is ameba's default. Unlike krikri (which carries a long list of
+# per-file exclusions accumulated while it existed), nothing is excluded here:
+# the code base is small and new, so a finding means fix the code, not the
+# config. Add an exclusion only with a comment saying why the code cannot be
+# changed.
+#
+# Run it with `just lint` (builds lib/ameba/bin/ameba) or through the
+# pre-commit hook (`just hooks`).

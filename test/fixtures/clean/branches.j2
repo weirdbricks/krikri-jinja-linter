@@ -1,0 +1,9 @@
+{% if items %}
+  {% for item in items %}
+    {{ loop.index }}: {{ item }}
+  {% endfor %}
+{% elif fallback %}
+  {{ fallback }}
+{% else %}
+  none
+{% endif %}

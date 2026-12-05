@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - run: shards install
+      - run: crystal tool format --check
+      - run: crystal build lib/ameba/bin/ameba.cr -o lib/ameba/bin/ameba
+      - run: lib/ameba/bin/ameba
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        crystal: [latest, nightly]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: ${{ matrix.crystal }}
+      - run: shards install
+      - run: scripts/minitest.sh
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - run: shards install
+      - run: shards build
+      - name: Clean corpus must lint clean
+        run: ./bin/jinja-lint test/fixtures/clean
+      - name: Broken corpus must report findings
+        run: |
+          set +e
+          ./bin/jinja-lint test/fixtures/broken
+          status=$?
+          set -e
+          test "$status" -eq 1
+      - name: List rules
+        run: ./bin/jinja-lint --list-rules
