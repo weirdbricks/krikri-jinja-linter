@@ -11,7 +11,18 @@ describe JinjaLint::Linter do
   end
 
   it "reports each violation corpus with the rule it exercises" do
-    corpora = {"broken" => "S0", "spacing" => "S1", "delimiters" => "S2"}
+    corpora = {
+      "broken"         => "S0",
+      "spacing"        => "S1",
+      "delimiters"     => "S2",
+      "singlespace"    => "S3",
+      "decorator"      => "S4",
+      "tabs"           => "S5",
+      "statements"     => "S6",
+      "indentation"    => "S7",
+      "lowercase"      => "V1",
+      "variableformat" => "V2",
+    }
     linter = JinjaLint::Linter.new
     corpora.each do |directory, rule_id|
       paths = JinjaLint::Linter.templates_in(File.join(FIXTURES, directory))

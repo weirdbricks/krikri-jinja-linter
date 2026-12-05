@@ -43,12 +43,20 @@ jobs:
       - run: shards build
       - name: Clean corpus must lint clean
         run: ./bin/jinja-lint test/fixtures/clean
-      - name: Broken corpus must report findings
+      - name: Every violation corpus must report findings
         run: |
           set +e
-          ./bin/jinja-lint test/fixtures/broken
-          status=$?
+          status=0
+          for dir in broken spacing delimiters singlespace decorator tabs \
+                     statements indentation lowercase variableformat; do
+            ./bin/jinja-lint "test/fixtures/$dir"
+            code=$?
+            if [ "$code" -ne 1 ]; then
+              echo "$dir corpus: expected exit 1, got $code" >&2
+              status=1
+            fi
+          done
           set -e
-          test "$status" -eq 1
+          exit "$status"
       - name: List rules
         run: ./bin/jinja-lint --list-rules

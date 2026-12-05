@@ -9,7 +9,8 @@ A static Jinja2 linter in Crystal, depending on
 are inspired by `aristanetworks/j2lint`; implementations, output format and
 configuration are our own. Nothing here is a port of j2lint source.
 
-State: **prototype**. S0 (`jinja-syntax-error`) is the only rule implemented.
+State: all ten rules (S0-S7, V1, V2) are implemented. S0 is the only rule that
+uses the engine; the others are source-text checks over `Scanner.segments`.
 The rule table and open questions live in the workspace proposal at
 `../J2LINT_CRYSTAL.md`; its findings are kept locally, not in the repo.
 
@@ -24,7 +25,7 @@ just install       # build and install the binary into /usr/local/bin (sudo)
 just lint          # ameba over every .cr file, src/ and test/
 just fmt           # crystal tool format .
 just fmt-check     # crystal tool format --check
-just smoke         # clean corpus must pass, broken corpus must report
+just smoke         # clean corpus must pass, every violation corpus must report
 just hooks         # git config core.hooksPath .githooks
 ```
 
@@ -75,7 +76,14 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   `src/jinja_lint/segment.cr`) rather than the raw template: it yields each
   `{{ }}`, `{% %}` and `{# #}` span with the text between the delimiters and its
   byte offset, and respects quoted strings. It is not a parser; anything about
-  validity is S0's job.
+  validity is S0's job. Tags inside `{% raw %}...{% endraw %}` are skipped, since
+  the engine copies them verbatim. `Scanner.first_word` gives a tag body's
+  leading keyword for the rules that classify statements.
+- Shared source-text helpers live next to the scanner: `DecoratorSpace` (S3/S4's
+  "one space inside the delimiters" check, driven by `Segment#body` so trim
+  markers are handled once) and `Identifier` (the variable-reference scan V1 and
+  V2 share, which skips attributes, filters, keyword arguments, dict keys, test
+  names and keywords). Extend these rather than growing another copy.
 - Every rule instance is shared across files in a run, so rules must stay
   stateless (a rule instance is created once in `Rules.all`).
 - **Tests use our minitest fork** (`weirdbricks/minitest.cr`, the same tag
@@ -90,8 +98,12 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   register the rule, and add clean/broken fixtures.
 - Fixtures: `test/fixtures/clean/` must stay clean. Each violation corpus holds
   templates that must report one rule and nothing else: `broken/` (S0),
-  `spacing/` (S1), `delimiters/` (S2). Add a corpus and a fixture whenever a
-  rule's edge case changes.
+  `spacing/` (S1), `delimiters/` (S2), `singlespace/` (S3), `decorator/` (S4),
+  `tabs/` (S5), `statements/` (S6), `indentation/` (S7), `lowercase/` (V1),
+  `variableformat/` (V2). `Linter.templates_in` plus that map in
+  `test/unit/linter_test.cr` is what keeps the corpora honest. Add a corpus and a
+  fixture whenever a rule's edge case changes, and list it in `just smoke` and
+  the CI smoke step too.
 
 ## krikri-jinja API notes (verified against v1.0.0)
 

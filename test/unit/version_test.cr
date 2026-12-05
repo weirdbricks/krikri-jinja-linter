@@ -2,8 +2,8 @@ require "../minitest_helper"
 require "yaml"
 
 describe JinjaLint do
-  it "starts at 0.1.0" do
-    assert_equal "0.1.0", JinjaLint::VERSION
+  it "is at 0.2.0" do
+    assert_equal "0.2.0", JinjaLint::VERSION
   end
 
   it "keeps shard.yml and VERSION in step" do

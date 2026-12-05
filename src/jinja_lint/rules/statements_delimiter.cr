@@ -32,7 +32,7 @@ module JinjaLint
         Scanner.segments(source.text).each do |segment|
           next unless segment.expression?
           text, offset = segment.body
-          word = first_word(text)
+          word = Scanner.first_word(text)
           next if word.nil? || !KEYWORDS.includes?(word[0])
           line, column = source.line_column(offset + word[1])
           found << Diagnostic.new(
@@ -46,22 +46,6 @@ module JinjaLint
           )
         end
         found
-      end
-
-      # The first word inside a tag and its byte offset, or nil when the tag
-      # starts with something that cannot be a keyword.
-      private def first_word(text : String) : {String, Int32}?
-        index = 0
-        size = text.bytesize
-        while index < size && text.byte_at(index).unsafe_chr.whitespace?
-          index += 1
-        end
-        start = index
-        while index < size && Scanner.word_char?(text.byte_at(index).unsafe_chr)
-          index += 1
-        end
-        return if index == start
-        {text.byte_slice(start, index - start), start}
       end
     end
   end

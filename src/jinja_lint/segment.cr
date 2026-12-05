@@ -75,8 +75,27 @@ module JinjaLint
         break if close.nil?
         segments << Segment.new(kind, text.byte_slice(body_start, close - body_start), body_start)
         index = close + 2
+        index = end_of_raw(text, index) if kind.statement? && raw_opener?(text, body_start, close)
       end
       segments
+    end
+
+    # The first word of a tag body and its byte offset, or nil when the body
+    # does not start with a word (`{{ 1 + }}`). The rules that classify a
+    # statement by its leading keyword use it.
+    def self.first_word(text : String) : {String, Int32}?
+      index = 0
+      size = text.bytesize
+      while index < size && text.byte_at(index).unsafe_chr.whitespace?
+        index += 1
+      end
+      start = index
+      return if start >= size || !word_start?(text.byte_at(start).unsafe_chr)
+      while index < size && word_char?(text.byte_at(index).unsafe_chr)
+        index += 1
+      end
+      return if index == start
+      {text.byte_slice(start, index - start), start}
     end
 
     # The index just past the quoted string that starts at `index`. An
@@ -107,6 +126,31 @@ module JinjaLint
     # True for the characters a word can start with.
     def self.word_start?(char : Char) : Bool
       char.ascii_letter? || char == '_'
+    end
+
+    private def self.raw_opener?(text : String, body_start : Int32, close : Int32) : Bool
+      body = text.byte_slice(body_start, close - body_start)
+      first_word(body).try(&.[0]) == "raw"
+    end
+
+    # `{% raw %}` holds template text the engine copies verbatim, so a `{{ }}`
+    # inside it is not a tag to lint. The scan resumes at the `{% endraw %}`
+    # opener, which is then found like any other statement.
+    private def self.end_of_raw(text : String, from : Int32) : Int32
+      index = from
+      while index < text.bytesize
+        if matches_at?(text, index, "{%")
+          close = find_tag_closer(text, index + 2, "%}")
+          if close
+            body = text.byte_slice(index + 2, close - index - 2)
+            return index if first_word(body).try(&.[0]) == "endraw"
+            index = close + 2
+            next
+          end
+        end
+        index += 1
+      end
+      text.bytesize
     end
 
     private def self.opener_at(text : String, index : Int32) : {Segment::Kind, String}?

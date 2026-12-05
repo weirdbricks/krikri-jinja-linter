@@ -59,4 +59,19 @@ describe JinjaLint::Scanner do
     assert_equal " if a ", text
     assert_equal 3, offset
   end
+
+  it "does not return tags that sit inside a raw block" do
+    segments = JinjaLint::Scanner.segments("{% raw %}{{ not_a_tag }}{% endraw %}\n{{ a }}")
+    assert_equal 3, segments.size
+    assert_equal " raw ", segments[0].text
+    assert_equal " endraw ", segments[1].text
+    assert_equal JinjaLint::Segment::Kind::Expression, segments[2].kind
+  end
+
+  it "gives the first word of a tag body and its offset" do
+    assert_equal({"if", 1}, JinjaLint::Scanner.first_word(" if x "))
+    assert_equal({"endfor", 0}, JinjaLint::Scanner.first_word("endfor"))
+    assert_nil JinjaLint::Scanner.first_word("1 + 2")
+    assert_nil JinjaLint::Scanner.first_word("   ")
+  end
 end

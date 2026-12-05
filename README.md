@@ -14,11 +14,12 @@ Binary name: `jinja-lint`.
 
 ## Status
 
-Version **0.1.0** (pre-1.0: rules, output format and config may still change).
+Version **0.2.0** (pre-1.0: rules, output format and config may still change).
 
-**Prototype.** The source-text rules S0 to S2 are implemented; S3 to S7, V1 and
-V2 are still open. The rule table lives in the workspace proposal
-(`../J2LINT_CRYSTAL.md`).
+**All ten rules are implemented.** S0 is the only rule that needs the engine; the
+rest are source-text checks over the tags the scanner finds. The AST is still
+unused, and it is what later rules (unused `{% set %}`, undefined variables) will
+build on.
 
 ## Usage
 
@@ -47,22 +48,38 @@ Exit codes:
 
 ## Rules
 
-| ID | Name | Status |
+| ID | Name | Checks |
 |---|---|---|
-| S0 | jinja-syntax-error | implemented |
-| S1 | operator-enclosed-by-spaces | implemented |
-| S2 | jinja-statements-delimiter | implemented |
-| S3 | jinja-statements-single-space | planned |
-| S4 | single-space-decorator | planned |
-| S5 | jinja-statements-no-tabs | planned |
-| S6 | single-statement-per-line | planned |
-| S7 | jinja-statements-indentation | planned |
-| V1 | jinja-variable-lower-case | planned |
-| V2 | jinja-variable-format | planned |
+| S0 | jinja-syntax-error | the template parses as valid Jinja2 |
+| S1 | operator-enclosed-by-spaces | `{{ a + b }}`, not `{{ a+b }}`; `=` is exempt |
+| S2 | jinja-statements-delimiter | statements use `{% %}`, not `{{ }}` |
+| S3 | jinja-statements-single-space | exactly one space inside `{% %}` |
+| S4 | single-space-decorator | exactly one space inside `{{ }}` |
+| S5 | jinja-statements-no-tabs | no tabs in tags or in their indentation |
+| S6 | single-statement-per-line | at most one `{% %}` per line |
+| S7 | jinja-statements-indentation | closing and mid-block tags line up with their opener |
+| V1 | jinja-variable-lower-case | variable names have no upper case letters |
+| V2 | jinja-variable-format | lower case variable names are snake_case |
 
-Only S0 needs the engine; S1 and S2 are source-text checks over the tags the
-scanner finds, with the AST available later for rules upstream does not have
-(unused `{% set %}`, undefined variables).
+Rule details worth knowing:
+
+- Trim markers are part of the delimiter, so `{{- name -}}` and `{%- if x -%}`
+  satisfy S3/S4.
+- S3 and S4 skip an inner side whose whitespace holds a tab: tabs are S5's
+  finding, and each problem is reported once.
+- S5 reports once per line, at the first offending tab. Plain text in a template
+  and comments are not linted for tabs.
+- S6 counts `{% %}` statements only; several `{{ }}` values on one line are fine.
+- S7 compares a block's closing and mid-block tags with the column of its
+  opener. Tags that do not own their line are left to S6, and mismatched blocks
+  to S0.
+- V1 and V2 check the variables referenced in `{{ }}`. Attribute names after a
+  dot, filters after a pipe, keyword arguments, dict keys, test names and
+  keywords are not variables and are skipped.
+- A name with an upper case letter is V1's finding, not V2's, so one badly named
+  variable is one finding.
+- Tags inside `{% raw %}...{% endraw %}` are copied verbatim by the engine and
+  are not linted.
 
 ## Licensing
 

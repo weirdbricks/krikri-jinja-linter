@@ -3,6 +3,8 @@ require "krikri-jinja/krikri_jinja"
 
 require "./jinja_lint/source"
 require "./jinja_lint/segment"
+require "./jinja_lint/decorator_space"
+require "./jinja_lint/identifier"
 require "./jinja_lint/diagnostic"
 require "./jinja_lint/rule"
 require "./jinja_lint/rules"
@@ -15,5 +17,5 @@ require "./jinja_lint/cli"
 # output format, configuration and exit codes are this project's own. See
 # README.md for usage and the current status.
 module JinjaLint
-  VERSION = "0.1.0"
+  VERSION = "0.2.0"
 end

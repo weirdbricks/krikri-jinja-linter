@@ -3,6 +3,9 @@
 BIN := "bin/jinja-lint"
 PREFIX := "/usr/local"
 
+# Every violation corpus under test/fixtures/; each must report findings.
+CORPORA := "broken spacing delimiters singlespace decorator tabs statements indentation lowercase variableformat"
+
 # Print the available recipes (just with no arguments).
 default:
     @just --list
@@ -49,7 +52,7 @@ hooks:
 smoke: build
     {{BIN}} test/fixtures/clean
     @echo "clean corpus: ok"
-    @for dir in broken spacing delimiters; do \
+    @for dir in {{CORPORA}}; do \
       if {{BIN}} test/fixtures/$dir >/dev/null; then \
         echo "$dir corpus: no findings (regression)" >&2; exit 1; \
       fi; \
