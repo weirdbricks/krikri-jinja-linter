@@ -16,9 +16,9 @@ Binary name: `jinja-lint`.
 
 Version **0.1.0** (pre-1.0: rules, output format and config may still change).
 
-**Prototype.** Only S0 (`jinja-syntax-error`) is implemented; every other rule
-in the planned set is still open. The rule table lives in the workspace
-proposal (`../J2LINT_CRYSTAL.md`).
+**Prototype.** The source-text rules S0 to S2 are implemented; S3 to S7, V1 and
+V2 are still open. The rule table lives in the workspace proposal
+(`../J2LINT_CRYSTAL.md`).
 
 ## Usage
 
@@ -50,8 +50,8 @@ Exit codes:
 | ID | Name | Status |
 |---|---|---|
 | S0 | jinja-syntax-error | implemented |
-| S1 | operator-enclosed-by-spaces | planned |
-| S2 | jinja-statements-delimiter | planned |
+| S1 | operator-enclosed-by-spaces | implemented |
+| S2 | jinja-statements-delimiter | implemented |
 | S3 | jinja-statements-single-space | planned |
 | S4 | single-space-decorator | planned |
 | S5 | jinja-statements-no-tabs | planned |
@@ -60,11 +60,13 @@ Exit codes:
 | V1 | jinja-variable-lower-case | planned |
 | V2 | jinja-variable-format | planned |
 
-Only S0 needs the engine; the rest are source-text checks over the template
-text, with the AST available later for rules upstream does not have (unused
-`{% set %}`, undefined variables).
+Only S0 needs the engine; S1 and S2 are source-text checks over the tags the
+scanner finds, with the AST available later for rules upstream does not have
+(unused `{% set %}`, undefined variables).
 
 ## Licensing
+
+This project is MIT, see [LICENSE.md](LICENSE.md).
 
 j2lint is MIT (`Copyright (c) 2021 Arista Networks`). This project is written
 from the rule descriptions; no upstream code is copied. If any upstream code or

@@ -22,3 +22,8 @@ def with_tmp_dir(&)
     FileUtils.rm_rf(directory)
   end
 end
+
+# Builds a Source for rule-level tests that do not touch the filesystem.
+def lint_source(text : String, path : String = "template.j2") : JinjaLint::Source
+  JinjaLint::Source.new(path, text)
+end

@@ -16,10 +16,11 @@ The rule table and open questions live in the workspace proposal at
 ## Commands
 
 ```sh
-just install       # shards install (builds lib/ameba/bin/ameba via postinstall)
+just shards        # shards install (builds lib/ameba/bin/ameba via postinstall)
 just test          # scripts/minitest.sh (whole suite)
 just test-one test/unit/cli_test.cr
 just build         # bin/jinja-lint
+just install       # build and install the binary into /usr/local/bin (sudo)
 just lint          # ameba over every .cr file, src/ and test/
 just fmt           # crystal tool format .
 just fmt-check     # crystal tool format --check
@@ -54,6 +55,8 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   smoke recipe depend on them.
 - Keep the rule table in `README.md`, `Rules.all`, and the tests in sync when a
   rule is added or changed.
+- The license is MIT (`LICENSE.md`, matching `license:` in `shard.yml`);
+  third-party notices stay in `README.md`.
 
 ## Layout conventions
 
@@ -66,7 +69,15 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
   style. Source-text rules may fill in `column`; engine-derived findings get a
   line only, because krikri-jinja tokens do not carry columns.
 - `Source#lines` is the parsed text split on newlines; prefer it over re-splitting
-  when a rule needs line content.
+  when a rule needs line content. `Source#line_column` turns a byte offset into a
+  1-based line and column for findings.
+- Source-text rules walk `JinjaLint::Scanner.segments(text)` (see
+  `src/jinja_lint/segment.cr`) rather than the raw template: it yields each
+  `{{ }}`, `{% %}` and `{# #}` span with the text between the delimiters and its
+  byte offset, and respects quoted strings. It is not a parser; anything about
+  validity is S0's job.
+- Every rule instance is shared across files in a run, so rules must stay
+  stateless (a rule instance is created once in `Rules.all`).
 - **Tests use our minitest fork** (`weirdbricks/minitest.cr`, the same tag
   krikri pins), not the stdlib spec framework. Files live under `test/unit/`
   named `*_test.cr`, require `../minitest_helper`, and use minitest's
@@ -77,8 +88,10 @@ Raw runner forms: `scripts/minitest.sh test/unit/cli_test.cr` (one file),
 - Every source file has a matching test file, and every CLI flag, exit code and
   diagnostic field is asserted somewhere. When adding a rule, add a test file,
   register the rule, and add clean/broken fixtures.
-- Fixtures: `test/fixtures/clean/` must stay clean, `test/fixtures/broken/` must
-  keep producing S0 findings. Add a fixture whenever a rule's edge case changes.
+- Fixtures: `test/fixtures/clean/` must stay clean. Each violation corpus holds
+  templates that must report one rule and nothing else: `broken/` (S0),
+  `spacing/` (S1), `delimiters/` (S2). Add a corpus and a fixture whenever a
+  rule's edge case changes.
 
 ## krikri-jinja API notes (verified against v1.0.0)
 

@@ -1,0 +1,48 @@
+require "../minitest_helper"
+
+describe JinjaLint::Rules::StatementsDelimiter do
+  it "accepts statements in statement delimiters and variables in expressions" do
+    rule = JinjaLint::Rules::StatementsDelimiter.new
+    assert_empty rule.run(lint_source("{% for x in xs %}\n  {{ x }}\n{% endfor %}"))
+    assert_empty rule.run(lint_source("{% set title = 'x' %}\n{{ title }}"))
+    assert_empty rule.run(lint_source("{{ user.name | default('anon') }}"))
+    assert_empty rule.run(lint_source("{{ endforx }}"))
+    assert_empty rule.run(lint_source("{# {{ endfor }} in a comment is text #}"))
+  end
+
+  it "reports a block keyword inside expression delimiters" do
+    diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
+      lint_source("{{ endfor }}", "t.j2"))
+
+    assert_equal 1, diagnostics.size
+    diagnostic = diagnostics.first
+    assert_equal "S2", diagnostic.rule_id
+    assert_equal "jinja-statements-delimiter", diagnostic.rule_name
+    assert_equal JinjaLint::Severity::Warning, diagnostic.severity
+    assert_equal "t.j2", diagnostic.path
+    assert_equal 1, diagnostic.line
+    assert_equal 4, diagnostic.column
+    assert_equal %(statement keyword "endfor" must use {% %} delimiters), diagnostic.message
+  end
+
+  it "reports a tag opener inside expression delimiters" do
+    diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
+      lint_source("{% if a %}\n  {{ block }}\n{% endif %}"))
+    assert_equal 1, diagnostics.size
+    assert_equal 2, diagnostics.first.line
+    assert_includes diagnostics.first.message, "block"
+  end
+
+  it "reports one finding per offending tag" do
+    diagnostics = JinjaLint::Rules::StatementsDelimiter.new.run(
+      lint_source("{{ set }}\n{{ endif }}"))
+    assert_equal 2, diagnostics.size
+  end
+
+  it "is named and described" do
+    rule = JinjaLint::Rules::StatementsDelimiter.new
+    assert_equal "S2", rule.id
+    assert_equal "jinja-statements-delimiter", rule.name
+    refute_empty rule.description
+  end
+end

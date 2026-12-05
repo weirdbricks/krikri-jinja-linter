@@ -2,6 +2,7 @@ require "json"
 require "krikri-jinja/krikri_jinja"
 
 require "./jinja_lint/source"
+require "./jinja_lint/segment"
 require "./jinja_lint/diagnostic"
 require "./jinja_lint/rule"
 require "./jinja_lint/rules"

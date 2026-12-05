@@ -10,16 +10,17 @@ describe JinjaLint::Linter do
     end
   end
 
-  it "reports S0 findings for every broken fixture" do
-    paths = JinjaLint::Linter.templates_in(File.join(FIXTURES, "broken"))
-    refute_empty paths
+  it "reports each violation corpus with the rule it exercises" do
+    corpora = {"broken" => "S0", "spacing" => "S1", "delimiters" => "S2"}
     linter = JinjaLint::Linter.new
-    paths.each do |path|
-      diagnostics = linter.lint_file(path)
-      refute_empty diagnostics, "#{path} should report at least one finding"
-      rule_ids = diagnostics.map(&.rule_id)
-      rule_ids.uniq!
-      assert_equal ["S0"], rule_ids, "#{path} should only report S0"
+    corpora.each do |directory, rule_id|
+      paths = JinjaLint::Linter.templates_in(File.join(FIXTURES, directory))
+      refute_empty paths, "#{directory} should hold fixtures"
+      paths.each do |path|
+        rule_ids = linter.lint_file(path).map(&.rule_id)
+        rule_ids.uniq!
+        assert_equal [rule_id], rule_ids, "#{path} should only report #{rule_id}"
+      end
     end
   end
 
