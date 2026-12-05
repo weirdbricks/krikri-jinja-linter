@@ -36,9 +36,9 @@ module JinjaLint
         while stop < text.bytesize && !text.byte_at(stop).unsafe_chr.whitespace?
           stop += 1
         end
-        text.byte_slice(start, stop - start).split(',').each do |rule|
-          rule = rule.strip
-          disabled << rule unless rule.empty?
+        text.byte_slice(start, stop - start).split(',').each do |entry|
+          name = entry.strip
+          disabled << name unless name.empty?
         end
         position = stop
       end

@@ -224,6 +224,24 @@ describe JinjaLint::CLI do
     assert_includes error_io, "unknown rule"
   end
 
+  it "names a mistyped rule in the space separated ignore form" do
+    status, _output, error_io = run_cli(["-i", "S9", "template.j2"])
+    assert_equal JinjaLint::CLI::EXIT_USAGE, status
+    assert_includes error_io, %(unknown rule "S9")
+  end
+
+  it "names a mistyped rule in a comma separated list" do
+    status, _output, error_io = run_cli(["-w", "S2,S9", "template.j2"])
+    assert_equal JinjaLint::CLI::EXIT_USAGE, status
+    assert_includes error_io, %(unknown rule "S9")
+  end
+
+  it "stops reading rules at the -- separator" do
+    status, _output, error_io = run_cli(["--", "-i"])
+    assert_equal JinjaLint::CLI::EXIT_USAGE, status
+    assert_includes error_io, "no such file or directory: -i"
+  end
+
   it "exits 2 when an ignore flag has no rule" do
     status, _output, error_io = run_cli(["-i"])
     assert_equal JinjaLint::CLI::EXIT_USAGE, status

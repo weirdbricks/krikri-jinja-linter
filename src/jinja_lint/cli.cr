@@ -208,35 +208,27 @@ module JinjaLint
 
     # `--ignore` and `--warn` take a list of rule IDs or names, either repeated
     # or as a space or comma separated list: `-i S1 S2 -- templates/`. They are
-    # pulled out of argv here because OptionParser consumes one value per flag,
-    # and the `--` before the paths is optional for us.
+    # pulled out of argv here because OptionParser consumes one value per flag.
+    # A token that is not a rule stops the list unless the token is not a path
+    # either, in which case it is a mistyped rule and reported as one.
     private def rule_options(argv : Array(String), options : Options) : Array(String)
       remaining = [] of String
       index = 0
       while index < argv.size
         arg = argv[index]
-        if arg == "-i" || arg == "--ignore" || arg == "-w" || arg == "--warn"
-          target = (arg == "-i" || arg == "--ignore") ? options.ignored : options.warned
+        if arg == "--"
+          remaining.concat(argv[index..])
+          break
+        end
+        if arg == "-i" || arg == "--ignore"
+          index = read_rules(argv, index, options.ignored, options, arg)
+        elsif arg == "-w" || arg == "--warn"
+          index = read_rules(argv, index, options.warned, options, arg)
+        elsif arg.starts_with?("--ignore=")
+          read_rule_list(arg.split('=', 2)[1], options.ignored, options)
           index += 1
-          start = index
-          while index < argv.size && rule_value?(argv[index])
-            target.concat(argv[index].split(','))
-            index += 1
-          end
-          if start == index
-            options.usage_error = true
-            @error_io.puts "jinja-lint: #{arg} needs at least one rule id or name"
-          end
-        elsif arg.starts_with?("--ignore=") || arg.starts_with?("--warn=")
-          target = arg.starts_with?("--ignore=") ? options.ignored : options.warned
-          arg.split('=', 2)[1].split(',').each do |name|
-            if Rules.find(name)
-              target << name
-            else
-              options.usage_error = true
-              @error_io.puts "jinja-lint: unknown rule #{name.inspect}"
-            end
-          end
+        elsif arg.starts_with?("--warn=")
+          read_rule_list(arg.split('=', 2)[1], options.warned, options)
           index += 1
         else
           remaining << arg
@@ -246,9 +238,59 @@ module JinjaLint
       remaining
     end
 
-    # A token is part of an ignore/warn list while it names a rule.
-    private def rule_value?(value : String) : Bool
-      !value.empty? && value.split(',').all? { |name| !Rules.find(name).nil? }
+    # Reads the rule list that follows a `-i`/`--ignore`/`-w`/`--warn` flag from
+    # `start + 1` on and returns the index of the next flag or path, or reports a
+    # usage error when nothing was named.
+    private def read_rules(argv : Array(String), start : Int32, target : Array(String),
+                           options : Options, flag : String) : Int32
+      index = start + 1
+      count = 0
+      while index < argv.size
+        value = argv[index]
+        break if value == "--" || value.starts_with?('-')
+        known, unknown = split_rules(value)
+        if unknown.empty?
+          target.concat(known)
+        elsif File.exists?(value)
+          break
+        else
+          options.usage_error = true
+          unknown.each { |name| @error_io.puts "jinja-lint: unknown rule #{name.inspect}" }
+        end
+        count += 1
+        index += 1
+      end
+      if count == 0
+        options.usage_error = true
+        @error_io.puts "jinja-lint: #{flag} needs at least one rule id or name"
+      end
+      index
+    end
+
+    private def read_rule_list(value : String, target : Array(String), options : Options) : Nil
+      known, unknown = split_rules(value)
+      target.concat(known)
+      unless unknown.empty?
+        options.usage_error = true
+        unknown.each { |name| @error_io.puts "jinja-lint: unknown rule #{name.inspect}" }
+      end
+    end
+
+    # Splits a comma separated rule list into the names that are rules and the
+    # names that are not.
+    private def split_rules(value : String) : {Array(String), Array(String)}
+      known = [] of String
+      unknown = [] of String
+      value.split(',').each do |entry|
+        name = entry.strip
+        next if name.empty?
+        if Rules.find(name)
+          known << name
+        else
+          unknown << name
+        end
+      end
+      {known, unknown}
     end
 
     private def parse_format(value : String, options : Options) : Format

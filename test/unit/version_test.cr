@@ -2,7 +2,7 @@ require "../minitest_helper"
 require "yaml"
 
 describe JinjaLint do
-  it "is at 0.2.0" do
+  it "is at 0.3.0" do
     assert_equal "0.3.0", JinjaLint::VERSION
   end
 
